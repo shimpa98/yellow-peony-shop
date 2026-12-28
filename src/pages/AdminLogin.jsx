@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import './admin-shared.css'
 import './AdminLogin.css'
 
 export default function AdminLogin() {

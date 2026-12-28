@@ -132,6 +132,12 @@ export function AppProvider({ children }) {
     syncUserData()
   }, [userId, syncUser, loadCart, loadFavorites, loadOrders])
 
+  // Тема Telegram → атрибут data-theme на <html>; действует на всех маршрутах,
+  // включая админку (она вне Layout)
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorScheme
+  }, [colorScheme])
+
   const requireTelegram = useCallback(() => {
     showNotice(t.needTelegram)
     return { error: t.needTelegram }

@@ -1,0 +1,281 @@
+/* Общая база админ-панели. Цвета — из дизайн-системы магазина
+   (src/index.css): светлая и тёмная темы переключаются атрибутом
+   data-theme на <html>. */
+
+.admin-page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 16px;
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .admin-page {
+    padding: 24px;
+  }
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.admin-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.btn-back {
+  padding: 10px 18px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.btn-back:active {
+  filter: brightness(0.95);
+}
+
+.admin-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.admin-btn-primary {
+  padding: 10px 20px;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.admin-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.admin-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-btn-ghost {
+  padding: 10px 16px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-input,
+.admin-select,
+.admin-textarea {
+  padding: 10px 12px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.admin-input:focus,
+.admin-select:focus,
+.admin-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-chip {
+  padding: 8px 14px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.admin-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.admin-stats {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.admin-stats strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.admin-empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.admin-error {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+/* ---------- статусные чипсы (едины для всех админ-страниц) ---------- */
+
+.a-status {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.a-status.new {
+  background: color-mix(in srgb, #1e88e5 16%, transparent);
+  color: #1e88e5;
+}
+.a-status.processing {
+  background: color-mix(in srgb, #fb8c00 18%, transparent);
+  color: #ef6c00;
+}
+.a-status.delivering {
+  background: color-mix(in srgb, #8e24aa 16%, transparent);
+  color: #8e24aa;
+}
+.a-status.completed {
+  background: color-mix(in srgb, #43a047 16%, transparent);
+  color: #2e7d32;
+}
+.a-status.cancelled {
+  background: color-mix(in srgb, #e53935 16%, transparent);
+  color: #d32f2f;
+}
+.a-status.pending {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+html[data-theme='dark'] .a-status.new { color: #90caf9; }
+html[data-theme='dark'] .a-status.processing { color: #ffcc80; }
+html[data-theme='dark'] .a-status.delivering { color: #ce93d8; }
+html[data-theme='dark'] .a-status.completed { color: #a5d6a7; }
+html[data-theme='dark'] .a-status.cancelled { color: #ef9a9a; }
+
+/* ---------- модальное окно ---------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal {
+  background: var(--card);
+  color: var(--text);
+  padding: 24px;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 768px) {
+  .modal {
+    padding: 28px;
+  }
+}
+
+.modal h2 {
+  margin: 0 0 18px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.modal-actions button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}

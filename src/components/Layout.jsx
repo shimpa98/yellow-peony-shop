@@ -52,9 +52,8 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Тема Telegram → CSS-переменные и цвет шапки/фона окна
+  // Цвет шапки/фона окна Telegram под тему (сам атрибут темы ставит AppProvider)
   useEffect(() => {
-    document.documentElement.dataset.theme = colorScheme
     try {
       webApp?.setHeaderColor?.('bg_color')
       webApp?.setBackgroundColor?.('bg_color')

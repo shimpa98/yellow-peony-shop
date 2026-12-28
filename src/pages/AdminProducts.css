@@ -1,6 +1,6 @@
 .admin-products {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--bg);
   padding: 16px;
 }
 
@@ -22,7 +22,7 @@
 .admin-header h1 {
   margin: 0;
   font-size: 24px;
-  color: #333;
+  color: var(--text);
 }
 
 @media (min-width: 768px) {
@@ -33,7 +33,7 @@
 
 .btn-back {
   padding: 10px 20px;
-  background: #666;
+  background: var(--text-muted);
   color: white;
   border: none;
   border-radius: 8px;
@@ -44,12 +44,12 @@
 }
 
 .btn-back:hover {
-  background: #555;
+  background: var(--text-muted);
 }
 
 .btn-add {
   padding: 12px 20px;
-  background: #4caf50;
+  background: var(--success);
   color: white;
   border: none;
   border-radius: 8px;
@@ -69,7 +69,7 @@
 }
 
 .btn-add:hover {
-  background: #45a049;
+  background: var(--success);
 }
 
 .admin-filters {
@@ -83,14 +83,14 @@
   flex: 1;
   min-width: 200px;
   padding: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 14px;
 }
 
 .filter-select {
   padding: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 14px;
   min-width: 150px;
@@ -109,7 +109,7 @@
 }
 
 .products-table {
-  background: white;
+  background: var(--card);
   border-radius: 12px;
   overflow-x: auto;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -125,7 +125,7 @@
 .products-table td {
   padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
   font-size: 14px;
 }
 
@@ -138,18 +138,18 @@
 }
 
 .products-table th {
-  background: #f8f9fa;
+  background: var(--bg);
   font-weight: 600;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .products-table tr:hover {
-  background: #f8f9fa;
+  background: var(--bg);
 }
 
 .products-table button {
   padding: 6px 12px;
-  background: #FFB300;
+  background: var(--primary);
   color: white;
   border: none;
   border-radius: 4px;
@@ -166,15 +166,15 @@
 }
 
 .products-table button:hover {
-  background: #FF8F00;
+  background: var(--primary-strong);
 }
 
 .products-table .btn-delete {
-  background: #f44336;
+  background: var(--danger);
 }
 
 .products-table .btn-delete:hover {
-  background: #d32f2f;
+  background: var(--danger);
 }
 
 .modal-overlay {
@@ -183,7 +183,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -192,7 +192,7 @@
 }
 
 .modal {
-  background: white;
+  background: var(--card);
   padding: 24px;
   border-radius: 12px;
   width: 100%;
@@ -229,7 +229,7 @@
   flex-direction: column;
   gap: 8px;
   font-weight: 500;
-  color: #555;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
@@ -237,7 +237,7 @@
 .modal label textarea,
 .modal label select {
   padding: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 14px;
 }
@@ -250,7 +250,7 @@
 .modal label textarea:focus,
 .modal label select:focus {
   outline: none;
-  border-color: #FFB300;
+  border-color: var(--primary);
 }
 
 .modal-actions {
@@ -270,26 +270,26 @@
 }
 
 .modal-actions button[type="button"] {
-  background: #ddd;
-  color: #333;
+  background: var(--border);
+  color: var(--text);
 }
 
 .modal-actions button[type="button"]:hover {
-  background: #ccc;
+  background: var(--border);
 }
 
 .modal-actions button[type="submit"] {
-  background: #FFB300;
+  background: var(--primary);
   color: white;
 }
 
 .modal-actions button[type="submit"]:hover {
-  background: #FF8F00;
+  background: var(--primary-strong);
 }
 
 .uploading {
   font-size: 12px;
-  color: #FFB300;
+  color: var(--primary);
   margin-left: 8px;
 }
 
@@ -325,7 +325,7 @@
 
 .price-option-row input {
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 14px;
 }
@@ -334,7 +334,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  background: #f44336;
+  background: var(--danger);
   color: white;
   border-radius: 4px;
   cursor: pointer;
@@ -346,12 +346,12 @@
 }
 
 .btn-remove-option:hover {
-  background: #d32f2f;
+  background: var(--danger);
 }
 
 .btn-add-option {
   padding: 8px 16px;
-  background: #4caf50;
+  background: var(--success);
   color: white;
   border: none;
   border-radius: 4px;
@@ -361,7 +361,7 @@
 }
 
 .btn-add-option:hover {
-  background: #45a049;
+  background: var(--success);
 }
 
 .image-upload-section {
@@ -372,7 +372,7 @@
 
 .btn-gallery {
   padding: 8px 16px;
-  background: #FFB300;
+  background: var(--primary);
   color: white;
   border: none;
   border-radius: 6px;
@@ -382,7 +382,7 @@
 }
 
 .btn-gallery:hover:not(:disabled) {
-  background: #FF8F00;
+  background: var(--primary-strong);
 }
 
 .btn-gallery:disabled {
@@ -396,7 +396,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.9);
+  background: var(--overlay);
   display: flex;
   flex-direction: column;
   border-radius: 12px;
@@ -408,7 +408,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid var(--border);
 }
 
 .gallery-header h3 {
@@ -445,7 +445,7 @@
 }
 
 .gallery-item.selected {
-  border-color: #FFB300;
+  border-color: var(--primary);
 }
 
 .gallery-item img {
