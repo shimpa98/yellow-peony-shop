@@ -5,7 +5,7 @@ import { placeholderEmoji } from '../lib/product'
 import './Cart.css'
 
 export default function CartPage() {
-  const { cart, cartTotal, updateCartQuantity, removeFromCart, getProductPrice, t } = useApp()
+  const { cart, cartTotal, cartUnpricedCount, updateCartQuantity, removeFromCart, getProductPrice, t } = useApp()
   const currency = t.currency || 'RUB'
 
   if (cart.length === 0) {
@@ -57,7 +57,7 @@ export default function CartPage() {
                   <h3>{product.name}</h3>
                 </Link>
                 {option && <p className="cart-item-option">{option}</p>}
-                <p className="cart-item-price">{formatPrice(price, currency)}</p>
+                <p className="cart-item-price">{price != null ? formatPrice(price, currency) : t.requested}</p>
                 <div className="cart-item-actions">
                   <div className="quantity-control">
                     <button type="button" onClick={() => updateCartQuantity(item.product_id, item.quantity - 1)} aria-label="Меньше">−</button>
@@ -75,8 +75,18 @@ export default function CartPage() {
       <div className="cart-summary">
         <div className="cart-total">
           <span>{t.total}</span>
-          <span>{formatPrice(cartTotal, currency)}</span>
+          <span>
+            {cartUnpricedCount > 0 && cartTotal === 0
+              ? t.byRequest
+              : (
+                <>
+                  {cartUnpricedCount > 0 && <span className="price-from">{t.from} </span>}
+                  {formatPrice(cartTotal, currency)}
+                </>
+              )}
+          </span>
         </div>
+        {cartUnpricedCount > 0 && <p className="order-note">{t.unpricedNote}</p>}
         <Link to="/checkout" className="btn-primary btn-full">{t.checkout}</Link>
       </div>
     </div>

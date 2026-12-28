@@ -6,7 +6,7 @@ import './Checkout.css'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
-  const { cart, cartTotal, dbUser, placeOrder, getProductPrice, t } = useApp()
+  const { cart, cartTotal, cartUnpricedCount, dbUser, placeOrder, getProductPrice, t } = useApp()
   const [address, setAddress] = useState('')
   const [phone, setPhone] = useState('')
   const [syncedPhone, setSyncedPhone] = useState(null)
@@ -14,6 +14,14 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const currency = t.currency || 'RUB'
+
+  // request_id — идемпотентность оформления: один заказ на попытку,
+  // повтор после сетевой ошибки вернёт тот же заказ, дублей не будет
+  const [requestId] = useState(() =>
+    crypto.randomUUID
+      ? crypto.randomUUID()
+      : 'xxxx-xxxx-xxxx-xxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)),
+  )
 
   // подставляем сохранённый телефон один раз, когда он пришёл из профиля
   if (dbUser?.phone && syncedPhone !== dbUser.phone) {
@@ -45,6 +53,7 @@ export default function CheckoutPage() {
       deliveryAddress: address.trim(),
       phone: phone.trim(),
       comment: comment.trim() || null,
+      requestId,
     })
     setSubmitting(false)
 
@@ -71,14 +80,24 @@ export default function CheckoutPage() {
           return (
             <div key={item.product_id} className="checkout-item">
               <span className="checkout-item-name">{product.name}{option} × {item.quantity}</span>
-              <span className="checkout-item-price">{formatPrice(price != null ? price * item.quantity : null, currency)}</span>
+              <span className="checkout-item-price">{price != null ? formatPrice(price * item.quantity, currency) : t.requested}</span>
             </div>
           )
         })}
         <div className="checkout-total">
           <span>{t.total}</span>
-          <span>{formatPrice(cartTotal, currency)}</span>
+          <span>
+            {cartUnpricedCount > 0 && cartTotal === 0
+              ? t.byRequest
+              : (
+                <>
+                  {cartUnpricedCount > 0 && <span className="price-from">{t.from} </span>}
+                  {formatPrice(cartTotal, currency)}
+                </>
+              )}
+          </span>
         </div>
+        {cartUnpricedCount > 0 && <p className="order-note">{t.unpricedNote}</p>}
       </div>
 
       <form className="checkout-form" onSubmit={handleSubmit}>

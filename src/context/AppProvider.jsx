@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase'
 import { useTelegram } from '../hooks/useTelegram'
 import { useTranslation } from '../i18n/translations'
 import { getProductPrice as calcProductPrice } from '../lib/product'
@@ -218,23 +218,89 @@ export function AppProvider({ children }) {
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart])
 
+  // Позиции «Цена по запросу»: в итог не входят, но заказ не блокируют
+  const cartUnpricedCount = useMemo(
+    () => cart.filter((it) => calcProductPrice(it.products, it.price_option) == null).length,
+    [cart],
+  )
+
   const placeOrder = useCallback(
-    async ({ deliveryAddress, phone, comment }) => {
+    async ({ deliveryAddress, phone, comment, requestId }) => {
       if (!userId) return requireTelegram()
       if (cart.length === 0) return { error: 'Корзина пуста' }
 
+      const blocked = cart.find(
+        (it) => it.products && (it.products.is_available_for_order === false || !it.products.in_stock),
+      )
+      if (blocked) return { error: t.unavailableInCart }
+      if (!requestId) return { error: t.orderFailed }
+
+      const afterOrder = async () => {
+        if (phone && phone !== dbUser?.phone) {
+          await supabase.from('users').update({ phone }).eq('telegram_id', userId)
+          setDbUser((u) => (u ? { ...u, phone } : u))
+        }
+        await Promise.all([loadCart(), loadOrders()])
+        webApp?.HapticFeedback?.notificationOccurred('success')
+      }
+
+      const payload = {
+        init_data: webApp?.initData || null,
+        request_id: requestId,
+        items: cart.map((it) => ({
+          product_id: it.product_id,
+          quantity: it.quantity,
+          price_option: it.price_option || null,
+        })),
+        delivery_address: deliveryAddress,
+        phone,
+        comment,
+      }
+
+      // Оформление ТОЛЬКО на сервере: подпись initData проверяется функцией,
+      // цены/итог/очистка корзины — одной транзакцией create_order() в БД.
+      // Клиентского fallback в проде нет: при сбое корзина сохраняется.
+      // Для локальной разработки без функции: VITE_ALLOW_CLIENT_ORDERS=true
+      // (или режим npm run dev).
+      try {
+        const res = await fetch(`${supabaseUrl}/functions/v1/place-order`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${supabaseAnonKey}`,
+          },
+          body: JSON.stringify(payload),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data.ok) {
+          await afterOrder()
+          return { error: null }
+        }
+        if (res.status !== 404) return { error: data.error || t.orderFailed }
+        // 404 — функция не задеплоена: прод не идёт на клиент (см. ниже)
+      } catch {
+        // сеть/функция недоступны
+      }
+
+      const allowClientOrders =
+        import.meta.env.DEV || import.meta.env.VITE_ALLOW_CLIENT_ORDERS === 'true'
+      if (!allowClientOrders) return { error: t.orderUnavailable }
+
+      // --- локальная разработка: прямая вставка (fallback) ---
       const items = cart.map((item) => ({
         product_id: item.product_id,
         name: item.products?.name,
         quantity: item.quantity,
-        price: calcProductPrice(item.products, item.price_option) ?? 0,
-        price_option: item.price_option,
+        price: calcProductPrice(item.products, item.price_option) ?? null,
+        price_option: item.price_option || null,
       }))
 
-      const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+      const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
 
       const { error } = await supabase.from('orders').insert({
         user_id: userId,
+        request_id: requestId,
         items,
         total,
         delivery_address: deliveryAddress,
@@ -243,19 +309,27 @@ export function AppProvider({ children }) {
         status: 'new',
       })
 
-      if (error) return { error: error.message }
-
-      if (phone && phone !== dbUser?.phone) {
-        await supabase.from('users').update({ phone }).eq('telegram_id', userId)
-        setDbUser((u) => (u ? { ...u, phone } : u))
+      if (error) {
+        // идемпотентность: повтор с тем же requestId возвращает существующий заказ
+        if (error.code === '23505') {
+          const { data: existing } = await supabase
+            .from('orders')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('request_id', requestId)
+            .maybeSingle()
+          if (existing) {
+            await afterOrder()
+            return { error: null }
+          }
+        }
+        return { error: error.message }
       }
 
-      await supabase.from('cart').delete().eq('user_id', userId)
-      await Promise.all([loadCart(), loadOrders()])
-      webApp?.HapticFeedback?.notificationOccurred('success')
+      await afterOrder()
       return { error: null }
     },
-    [userId, cart, dbUser, loadCart, loadOrders, webApp, requireTelegram],
+    [userId, cart, dbUser, loadCart, loadOrders, webApp, requireTelegram, t.unavailableInCart, t.orderFailed, t.orderUnavailable],
   )
 
   const updatePhone = useCallback(
@@ -281,6 +355,7 @@ export function AppProvider({ children }) {
     orders,
     cartTotal,
     cartCount,
+    cartUnpricedCount,
     addToCart,
     updateCartQuantity,
     removeFromCart,
