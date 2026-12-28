@@ -13,6 +13,14 @@ if (window.location.hash) {
   }
 }
 
+// Тема — как можно раньше, до первого рендера: в тёмном Telegram не мигнёт светлым
+try {
+  document.documentElement.dataset.theme =
+    window.Telegram?.WebApp?.colorScheme === 'dark' ? 'dark' : 'light'
+} catch {
+  // вне Telegram остаётся светлая тема по умолчанию
+}
+
 class ErrorBoundary extends Component {
   state = { error: null }
 
