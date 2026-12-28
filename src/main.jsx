@@ -13,12 +13,14 @@ if (window.location.hash) {
   }
 }
 
-// Тема — как можно раньше, до первого рендера: в тёмном Telegram не мигнёт светлым
+// Тема — как можно раньше, до первого рендера: в тёмном Telegram не мигнёт светлым.
+// Вне Telegram (браузер, встроенное окно) ориентируемся на системную тему.
 try {
-  document.documentElement.dataset.theme =
-    window.Telegram?.WebApp?.colorScheme === 'dark' ? 'dark' : 'light'
+  const tg = window.Telegram?.WebApp
+  const dark = tg?.colorScheme ? tg.colorScheme === 'dark' : !!window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
 } catch {
-  // вне Telegram остаётся светлая тема по умолчанию
+  // остаётся светлая тема по умолчанию
 }
 
 class ErrorBoundary extends Component {

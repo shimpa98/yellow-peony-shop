@@ -12,6 +12,11 @@ function getWebApp() {
   return window.Telegram?.WebApp ?? null
 }
 
+// Тема: сначала Telegram, вне его — системная
+function theme(tg) {
+  if (tg?.colorScheme) return tg.colorScheme === 'dark' ? 'dark' : 'light'
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light'
+}
 function readUser(webApp) {
   return webApp?.initDataUnsafe?.user ?? null
 }
@@ -29,7 +34,7 @@ export function useTelegram() {
   const [webApp, setWebApp] = useState(null)
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
-  const [colorScheme, setColorScheme] = useState('light')
+  const [colorScheme, setColorScheme] = useState(() => theme(getWebApp()))
 
   useEffect(() => {
     let cancelled = false
@@ -39,12 +44,23 @@ export function useTelegram() {
       console.log('Telegram WebApp ready:', { hasWebApp: !!tg, hasUser: !!tgUser })
       setWebApp(tg)
       setUser(tgUser)
-      setColorScheme(tg?.colorScheme === 'dark' ? 'dark' : 'light')
+      setColorScheme(theme(tg))
       setReady(true)
     }
 
+    // Вне Telegram следим за системной темой (встроенный браузер Telegram её отдаёт)
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const onMedia = (e) => {
+      if (!cancelled && !getWebApp()) setColorScheme(e.matches ? 'dark' : 'light')
+    }
+    try {
+      media?.addEventListener?.('change', onMedia)
+    } catch {
+      // старые WebView без addEventListener у matchMedia
+    }
+
     const onThemeChange = () => {
-      if (!cancelled) setColorScheme(getWebApp()?.colorScheme === 'dark' ? 'dark' : 'light')
+      if (!cancelled) setColorScheme(theme(getWebApp()))
     }
 
     const tg = getWebApp()
@@ -63,6 +79,7 @@ export function useTelegram() {
         } catch {
           // см. выше
         }
+        media?.removeEventListener?.('change', onMedia)
       }
     }
 
@@ -71,6 +88,7 @@ export function useTelegram() {
       finish(null, DEV_USER)
       return () => {
         cancelled = true
+        media?.removeEventListener?.('change', onMedia)
       }
     }
 
@@ -98,6 +116,7 @@ export function useTelegram() {
     return () => {
       cancelled = true
       window.clearInterval(timer)
+      media?.removeEventListener?.('change', onMedia)
     }
   }, [])
 
