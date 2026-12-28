@@ -1,19 +1,27 @@
-:root {
-  --primary: #FFB300;
-  --primary-light: #FFF8E1;
-  --secondary: #5a7d5a;
-  --bg: #faf8f6;
-  --card: #ffffff;
-  --text: #2d2a26;
-  --text-muted: #8a8580;
-  --border: #ece8e4;
-  --shadow: 0 2px 12px rgba(45, 42, 38, 0.06);
-  --shadow-lg: 0 4px 24px rgba(45, 42, 38, 0.1);
-  --radius: 12px;
-  --danger: #d32f2f;
-  --success: #2e7d32;
-  --success-bg: #e8f5e9;
+/* Дизайн-система Yellow Peony: палитра, темы, общие элементы */
 
+:root {
+  --primary: #e59b2e;
+  --primary-strong: #d18a1f;
+  --primary-soft: #fdf3df;
+  --primary-contrast: #ffffff;
+  --accent: #c9557a;
+  --accent-soft: #fbe9ef;
+  --bg: #faf7f2;
+  --card: #ffffff;
+  --text: #2b2622;
+  --text-muted: #8d867e;
+  --border: #ece5da;
+  --shadow: 0 1px 2px rgba(43, 38, 34, 0.05), 0 4px 16px rgba(43, 38, 34, 0.06);
+  --shadow-lg: 0 4px 8px rgba(43, 38, 34, 0.07), 0 12px 32px rgba(43, 38, 34, 0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --danger: #cf3f3f;
+  --success: #2e7d32;
+  --success-bg: #e8f3e9;
+  --overlay: rgba(43, 38, 34, 0.55);
+
+  color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -25,6 +33,28 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[data-theme='dark'] {
+  --primary: #f0b04a;
+  --primary-strong: #f6c06a;
+  --primary-soft: #2b2318;
+  --primary-contrast: #221a0d;
+  --accent: #e07b9c;
+  --accent-soft: #33222a;
+  --bg: #14110d;
+  --card: #1e1a15;
+  --text: #f1ebe2;
+  --text-muted: #a79f94;
+  --border: #2e2820;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --danger: #ef6b6b;
+  --success: #6fc27a;
+  --success-bg: #1d2b1e;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -32,7 +62,8 @@
 body {
   margin: 0;
   background: var(--bg);
-  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #root {
@@ -43,6 +74,235 @@ button {
   font-family: inherit;
 }
 
-input, textarea {
+input,
+textarea,
+select {
   color: var(--text);
+  font-family: inherit;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- страницы ---------- */
+
+.page {
+  padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+
+.page-header {
+  margin-bottom: 16px;
+}
+
+.page-header h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.page-subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ---------- пустые состояния ---------- */
+
+.empty-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--text-muted);
+}
+
+.empty-state span {
+  font-size: 44px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.empty-state p {
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+
+/* ---------- кнопки ---------- */
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 18px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.form-error {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* ---------- сетка товаров ---------- */
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.show-more {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 13px;
+  background: var(--card);
+  color: var(--primary-strong);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.show-more:active {
+  filter: brightness(0.96);
+}
+
+/* ---------- избранное (сердечко) ---------- */
+
+.fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: transform 0.15s, color 0.15s;
+}
+
+.fav-btn.active {
+  color: var(--accent);
+}
+
+.fav-btn:active {
+  transform: scale(0.85);
+}
+
+/* ---------- заглушки фото ---------- */
+
+.product-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  background:
+    radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--primary) 14%, var(--card)) 0%, transparent 60%),
+    radial-gradient(120% 120% at 85% 90%, color-mix(in srgb, var(--accent) 12%, var(--card)) 0%, transparent 55%),
+    var(--primary-soft);
+}
+
+/* ---------- сток / бронь ---------- */
+
+.stock-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: var(--overlay);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 7px;
+  backdrop-filter: blur(4px);
+}
+
+.stock-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.stock-status.in-stock {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.stock-status.out-of-stock {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+/* ---------- формы ---------- */
+
+input[type='search'] {
+  -webkit-appearance: none;
+  appearance: none;
 }

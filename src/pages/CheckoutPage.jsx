@@ -1,23 +1,31 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useApp } from '../context/AppProvider'
-import { formatPrice } from '../components/ProductCard'
+import { useApp } from '../context/useApp'
+import { formatPrice } from '../lib/product'
 import './Checkout.css'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { cart, cartTotal, dbUser, placeOrder, getProductPrice, t } = useApp()
   const [address, setAddress] = useState('')
-  const [phone, setPhone] = useState(dbUser?.phone ?? '')
+  const [phone, setPhone] = useState('')
+  const [syncedPhone, setSyncedPhone] = useState(null)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const currency = t.currency || 'RUB'
 
-  if (cart.length === 0) {
-    navigate('/cart', { replace: true })
-    return null
+  // подставляем сохранённый телефон один раз, когда он пришёл из профиля
+  if (dbUser?.phone && syncedPhone !== dbUser.phone) {
+    setSyncedPhone(dbUser.phone)
+    setPhone((prev) => prev || dbUser.phone)
   }
+
+  useEffect(() => {
+    if (cart.length === 0) navigate('/cart', { replace: true })
+  }, [cart.length, navigate])
+
+  if (cart.length === 0) return null
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -59,10 +67,11 @@ export default function CheckoutPage() {
           const product = item.products
           if (!product) return null
           const price = getProductPrice(product, item.price_option)
+          const option = item.price_option && item.price_option !== 'default' ? ` · ${item.price_option}` : ''
           return (
             <div key={item.product_id} className="checkout-item">
-              <span>{product.name} × {item.quantity}</span>
-              <span>{formatPrice(price * item.quantity, currency)}</span>
+              <span className="checkout-item-name">{product.name}{option} × {item.quantity}</span>
+              <span className="checkout-item-price">{formatPrice(price != null ? price * item.quantity : null, currency)}</span>
             </div>
           )
         })}

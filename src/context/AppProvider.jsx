@@ -1,13 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useTelegram } from '../hooks/useTelegram'
 import { useTranslation } from '../i18n/translations'
+import { getProductPrice as calcProductPrice } from '../lib/product'
+import { AppContext } from './useApp'
 
-const AppContext = createContext(null)
 
 export function AppProvider({ children }) {
   const { user: tgUser, webApp, isTelegram } = useTelegram()
-  const { t, lang } = useTranslation()
+  const { t } = useTranslation()
   const [dbUser, setDbUser] = useState(null)
   const [categories, setCategories] = useState([])
   const [products, setProducts] = useState([])
@@ -15,8 +16,16 @@ export function AppProvider({ children }) {
   const [favorites, setFavorites] = useState([])
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState(null)
+  const noticeTimer = useRef(null)
 
   const userId = tgUser?.id
+
+  const showNotice = useCallback((message) => {
+    setNotice(message)
+    clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(null), 2800)
+  }, [])
 
   const syncUser = useCallback(async () => {
     if (!userId) return null
@@ -47,37 +56,42 @@ export function AppProvider({ children }) {
 
   const loadCatalog = useCallback(async () => {
     const [{ data: cats }, { data: prods }] = await Promise.all([
-      supabase.from('categories').select('*').order('sort_order'),
+      supabase.from('categories').select('*').order('sort_order').order('name'),
       supabase.from('products').select('*').order('name'),
     ])
     setCategories(cats ?? [])
     setProducts(prods ?? [])
   }, [])
 
+  // Вне Telegram у покупателя нет id — корзину и избранное не запрашиваем,
+  // чтобы не отправлять в bigint-колонку строку 'anonymous'
   const loadCart = useCallback(async () => {
-    const effectiveUserId = userId || 'anonymous'
-    const { data } = await supabase
-      .from('cart')
-      .select('*, products(*)')
-      .eq('user_id', effectiveUserId)
+    if (!userId) {
+      setCart([])
+      return
+    }
+    const { data } = await supabase.from('cart').select('*, products(*)').eq('user_id', userId)
     setCart(data ?? [])
   }, [userId])
 
   const loadFavorites = useCallback(async () => {
-    const effectiveUserId = userId || 'anonymous'
-    const { data } = await supabase
-      .from('favorites')
-      .select('product_id, products(*)')
-      .eq('user_id', effectiveUserId)
+    if (!userId) {
+      setFavorites([])
+      return
+    }
+    const { data } = await supabase.from('favorites').select('product_id, products(*)').eq('user_id', userId)
     setFavorites((data ?? []).map((f) => f.products).filter(Boolean))
   }, [userId])
 
   const loadOrders = useCallback(async () => {
-    const effectiveUserId = userId || 'anonymous'
+    if (!userId) {
+      setOrders([])
+      return
+    }
     const { data } = await supabase
       .from('orders')
       .select('*')
-      .eq('user_id', effectiveUserId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
     setOrders(data ?? [])
   }, [userId])
@@ -118,14 +132,18 @@ export function AppProvider({ children }) {
     syncUserData()
   }, [userId, syncUser, loadCart, loadFavorites, loadOrders])
 
+  const requireTelegram = useCallback(() => {
+    showNotice(t.needTelegram)
+    return { error: t.needTelegram }
+  }, [showNotice, t.needTelegram])
+
   const addToCart = useCallback(
     async (productId, quantity = 1, priceOption = null) => {
-      // Use a fallback ID for non-Telegram users
-      const effectiveUserId = userId || 'anonymous'
-      
+      if (!userId) return requireTelegram()
+
       const { error } = await supabase.from('cart').upsert(
         {
-          user_id: effectiveUserId,
+          user_id: userId,
           product_id: productId,
           quantity,
           price_option: priceOption,
@@ -137,90 +155,79 @@ export function AppProvider({ children }) {
       webApp?.HapticFeedback?.impactOccurred('light')
       return { error: error?.message }
     },
-    [userId, loadCart, webApp],
+    [userId, loadCart, webApp, requireTelegram],
   )
 
   const updateCartQuantity = useCallback(
     async (productId, quantity) => {
-      const effectiveUserId = userId || 'anonymous'
+      if (!userId) return requireTelegram()
+
       if (quantity <= 0) {
-        await supabase.from('cart').delete().eq('user_id', effectiveUserId).eq('product_id', productId)
+        await supabase.from('cart').delete().eq('user_id', userId).eq('product_id', productId)
       } else {
-        await supabase.from('cart').update({ quantity }).eq('user_id', effectiveUserId).eq('product_id', productId)
+        await supabase.from('cart').update({ quantity }).eq('user_id', userId).eq('product_id', productId)
       }
       await loadCart()
     },
-    [userId, loadCart],
+    [userId, loadCart, requireTelegram],
   )
 
   const removeFromCart = useCallback(
     async (productId) => {
-      const effectiveUserId = userId || 'anonymous'
-      await supabase.from('cart').delete().eq('user_id', effectiveUserId).eq('product_id', productId)
+      if (!userId) return requireTelegram()
+
+      await supabase.from('cart').delete().eq('user_id', userId).eq('product_id', productId)
       await loadCart()
       webApp?.HapticFeedback?.impactOccurred('light')
     },
-    [userId, loadCart, webApp],
+    [userId, loadCart, webApp, requireTelegram],
   )
 
   const toggleFavorite = useCallback(
     async (productId) => {
-      const effectiveUserId = userId || 'anonymous'
+      if (!userId) return requireTelegram()
+
       const isFav = favorites.some((p) => p.id === productId)
 
       if (isFav) {
-        await supabase.from('favorites').delete().eq('user_id', effectiveUserId).eq('product_id', productId)
+        await supabase.from('favorites').delete().eq('user_id', userId).eq('product_id', productId)
       } else {
-        await supabase.from('favorites').insert({ user_id: effectiveUserId, product_id: productId })
+        await supabase.from('favorites').insert({ user_id: userId, product_id: productId })
       }
 
       await loadFavorites()
       webApp?.HapticFeedback?.impactOccurred('medium')
       return { isFav: !isFav }
     },
-    [userId, favorites, loadFavorites, webApp],
+    [userId, favorites, loadFavorites, webApp, requireTelegram],
   )
 
-  const isFavorite = useCallback(
-    (productId) => favorites.some((p) => p.id === productId),
-    [favorites],
-  )
+  const isFavorite = useCallback((productId) => favorites.some((p) => p.id === productId), [favorites])
 
-  const getProductPrice = useCallback((product, priceOption) => {
-    if (priceOption && product.price_options) {
-      const options = Array.isArray(product.price_options) ? product.price_options : []
-      const opt = options.find((o) => o.label === priceOption || o.name === priceOption || o.option === priceOption)
-      if (opt?.price) return Number(opt.price)
-    }
-    
-    // If no option selected, return minimum price from options
-    if (product.price_options) {
-      const options = Array.isArray(product.price_options) ? product.price_options : []
-      const prices = options.map(o => Number(o.price)).filter(p => p > 0)
-      if (prices.length > 0) return Math.min(...prices)
-    }
-    
-    return Number(product.price ?? 0)
-  }, [])
+  const getProductPrice = useCallback(
+    (product, priceOption) => calcProductPrice(product, priceOption),
+    [],
+  )
 
   const cartTotal = useMemo(() => {
     return cart.reduce((sum, item) => {
-      const price = getProductPrice(item.products, item.price_option)
+      const price = calcProductPrice(item.products, item.price_option) ?? 0
       return sum + price * item.quantity
     }, 0)
-  }, [cart, getProductPrice])
+  }, [cart])
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart])
 
   const placeOrder = useCallback(
     async ({ deliveryAddress, phone, comment }) => {
-      if (!userId || cart.length === 0) return { error: 'Корзина пуста' }
+      if (!userId) return requireTelegram()
+      if (cart.length === 0) return { error: 'Корзина пуста' }
 
       const items = cart.map((item) => ({
         product_id: item.product_id,
         name: item.products?.name,
         quantity: item.quantity,
-        price: getProductPrice(item.products, item.price_option),
+        price: calcProductPrice(item.products, item.price_option) ?? 0,
         price_option: item.price_option,
       }))
 
@@ -248,17 +255,17 @@ export function AppProvider({ children }) {
       webApp?.HapticFeedback?.notificationOccurred('success')
       return { error: null }
     },
-    [userId, cart, getProductPrice, dbUser, loadCart, loadOrders, webApp],
+    [userId, cart, dbUser, loadCart, loadOrders, webApp, requireTelegram],
   )
 
   const updatePhone = useCallback(
     async (phone) => {
-      if (!userId) return { error: 'Не авторизован' }
+      if (!userId) return requireTelegram()
       const { error } = await supabase.from('users').update({ phone }).eq('telegram_id', userId)
       if (!error) setDbUser((u) => (u ? { ...u, phone } : u))
       return { error: error?.message }
     },
-    [userId],
+    [userId, requireTelegram],
   )
 
   const value = {
@@ -283,15 +290,11 @@ export function AppProvider({ children }) {
     placeOrder,
     updatePhone,
     refreshOrders: loadOrders,
+    notice,
+    showNotice,
     t,
-    lang,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
-export function useApp() {
-  const ctx = useContext(AppContext)
-  if (!ctx) throw new Error('useApp must be used within AppProvider')
-  return ctx
-}

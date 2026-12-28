@@ -9,8 +9,7 @@
 
 .app-main {
   flex: 1;
-  overflow-y: auto;
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
 .bottom-nav {
@@ -21,11 +20,12 @@
   width: 100%;
   max-width: 480px;
   display: flex;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 100;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
 }
 
 .nav-item {
@@ -33,7 +33,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 10px 4px 8px;
   text-decoration: none;
   color: var(--text-muted);
@@ -42,26 +42,28 @@
 }
 
 .nav-item.active {
-  color: var(--primary);
+  color: var(--primary-strong);
 }
 
 .nav-icon {
   position: relative;
-  font-size: 22px;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
 }
 
 .nav-badge {
   position: absolute;
   top: -6px;
-  right: -10px;
-  min-width: 18px;
-  height: 18px;
+  right: -11px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 5px;
-  background: var(--primary);
-  color: white;
+  background: var(--accent);
+  color: #fff;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: 9px;
   display: flex;
   align-items: center;
@@ -69,8 +71,41 @@
 }
 
 .nav-label {
-  font-weight: 500;
+  font-weight: 600;
 }
+
+/* ---------- всплывающее уведомление ---------- */
+
+.app-toast {
+  position: fixed;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(440px, calc(100vw - 32px));
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 11px 16px;
+  border-radius: 13px;
+  box-shadow: var(--shadow-lg);
+  z-index: 200;
+  animation: toast-in 0.22s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------- экран загрузки ---------- */
 
 .loading-screen {
   display: flex;
@@ -78,16 +113,24 @@
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  gap: 16px;
+  gap: 14px;
   color: var(--text-muted);
+  font-size: 14px;
 }
 
 .loading-flower {
-  font-size: 48px;
-  animation: pulse 1.5s ease-in-out infinite;
+  font-size: 46px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.7; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.6;
+  }
 }

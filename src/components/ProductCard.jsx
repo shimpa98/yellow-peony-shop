@@ -1,95 +1,84 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useApp } from '../context/AppProvider'
-import { useTranslation } from '../i18n/translations'
+import { useApp } from '../context/useApp'
+import { formatPrice, getProductPrice, getOptions, needsOptionChoice, isReserved, hasPrice, placeholderEmoji } from '../lib/product'
 import './ProductCard.css'
 
-function formatPrice(price, currency = 'RUB') {
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency, maximumFractionDigits: 0 }).format(price)
-}
-
-function getPriceOptions(product) {
-  if (!product.price_options) return []
-  return Array.isArray(product.price_options) ? product.price_options : []
-}
-
 export default function ProductCard({ product, compact = false }) {
-  const { addToCart, toggleFavorite, isFavorite, getProductPrice, t } = useApp()
-  const { lang } = useTranslation()
-  const [selectedOption, setSelectedOption] = useState(null)
-  const [adding, setAdding] = useState(false)
+  const { toggleFavorite, isFavorite, t } = useApp()
+  const [imgError, setImgError] = useState(false)
 
-  const options = getPriceOptions(product)
-  const price = getProductPrice(product, selectedOption)
+  const options = getOptions(product)
+  const multi = needsOptionChoice(product)
+  const price = getProductPrice(product)
+  const priceText = hasPrice(product) ? formatPrice(price, t.currency) : t.requested
   const fav = isFavorite(product.id)
-  const currency = t.currency || 'BYN'
-
-  async function handleAdd(e) {
-    e.stopPropagation()
-    setAdding(true)
-    await addToCart(product.id, 1, selectedOption)
-    setAdding(false)
-  }
+  const reserved = isReserved(product)
 
   async function handleToggleFav(e) {
+    e.preventDefault()
     e.stopPropagation()
     await toggleFavorite(product.id)
   }
 
-  const isButtonDisabled = !product.is_available_for_order || adding || (options.length > 0 && !selectedOption)
+  const showChips = multi && options.some((o) => o.label)
 
   return (
     <Link to={`/product/${product.id}`} className={`product-card${compact ? ' compact' : ''}`}>
       <div className="product-image-wrap">
-        {product.image_url ? (
-          <img src={product.image_url} alt={product.name} className="product-image" loading="lazy" />
+        {product.image_url && !imgError ? (
+          <img
+            src={product.image_url}
+            alt={product.name}
+            className="product-image"
+            loading="lazy"
+            onError={() => setImgError(true)}
+          />
         ) : (
-          <div className="product-image-placeholder">🌸</div>
+          <div className="product-image-placeholder">{placeholderEmoji(product.name)}</div>
         )}
-        <button 
-          type="button" 
-          className={`fav-btn${fav ? ' active' : ''}`} 
+        <button
+          type="button"
+          className={`fav-btn${fav ? ' active' : ''}`}
           onClick={handleToggleFav}
           aria-label="Избранное"
         >
           {fav ? '♥' : '♡'}
         </button>
-        {!product.is_available_for_order && <span className="out-of-stock">{t.outOfStock}</span>}
+        {(!product.is_available_for_order || reserved) && (
+          <span className="stock-badge">{reserved ? t.reserved : t.outOfStock}</span>
+        )}
       </div>
 
       <div className="product-info">
         <h3 className="product-name">{product.name}</h3>
         {!compact && product.description && (
-          <p className="product-desc">{product.description.slice(0, 80)}{product.description.length > 80 ? '…' : ''}</p>
+          <p className="product-desc">
+            {product.description.slice(0, 60)}
+            {product.description.length > 60 ? '…' : ''}
+          </p>
         )}
 
-        {options.length > 0 && (
+        {showChips && (
           <div className="price-options">
-            {options.map((opt) => {
-              const label = opt.label || opt.name
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  className={`price-option${selectedOption === label ? ' active' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedOption(label)
-                  }}
-                >
-                  {label} — {formatPrice(opt.price, currency)}
-                </button>
-              )
-            })}
+            {options
+              .filter((o) => o.label)
+              .slice(0, 4)
+              .map((opt) => (
+                <span key={opt.label} className="price-option">
+                  {opt.label}
+                </span>
+              ))}
           </div>
         )}
 
         <div className="product-footer">
-          <span className="product-price">{formatPrice(price, currency)}</span>
+          <span className="product-price">
+            {multi && hasPrice(product) && <span className="price-from">{t.from} </span>}
+            {priceText}
+          </span>
         </div>
       </div>
     </Link>
   )
 }
-
-export { formatPrice }

@@ -2,22 +2,25 @@
   background: var(--card);
   border-radius: var(--radius);
   padding: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   box-shadow: var(--shadow);
 }
 
 .checkout-summary h2 {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .checkout-item {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  gap: 12px;
+  font-size: 13.5px;
   padding: 6px 0;
-  color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
 
@@ -25,20 +28,30 @@
   border-bottom: none;
 }
 
+.checkout-item-name {
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.checkout-item-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .checkout-total {
   display: flex;
   justify-content: space-between;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   padding-top: 12px;
-  margin-top: 8px;
+  margin-top: 6px;
   border-top: 2px solid var(--border);
 }
 
 .checkout-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .checkout-form label {
@@ -46,30 +59,24 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text);
 }
 
 .checkout-form input,
 .checkout-form textarea {
-  padding: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 13px;
   font-size: 15px;
-  font-family: inherit;
   background: var(--card);
   outline: none;
   resize: vertical;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .checkout-form input:focus,
 .checkout-form textarea:focus {
   border-color: var(--primary);
-}
-
-.form-error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 13px;
-  text-align: center;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
 }

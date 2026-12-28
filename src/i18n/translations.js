@@ -4,14 +4,26 @@ export const translations = {
   back: 'Назад',
   currency: 'BYN', // Always Belarusian Ruble
   phonePrefix: '+375', // Always Belarus phone
-  
+
   // Catalog
-  catalogTitle: 'Магазин цветов',
+  catalogTitle: 'Yellow Peony',
   catalogSubtitle: 'Свежие цветы с корнем с доставкой',
-  searchPlaceholder: 'Поиск цветов...',
+  searchPlaceholder: 'Поиск растений...',
   all: 'Все',
-  productsNotFound: 'Товары не найдены',
-  
+  productsNotFound: 'Ничего не нашлось',
+  showMore: 'Показать ещё',
+
+  // Product
+  addToCart: 'В корзину',
+  inStock: 'В наличии',
+  outOfStock: 'Нет в наличии',
+  reserved: 'Под бронь',
+  requested: 'Цена по запросу',
+  from: 'от',
+  optionFallback: 'Вариант',
+  chooseOption: 'Выберите вариант:',
+  needTelegram: 'Заказы принимаются через Telegram-бота @YellowPeonyBot',
+
   // Cart
   cartTitle: 'Корзина',
   cartEmpty: 'Корзина пуста',
@@ -22,7 +34,7 @@ export const translations = {
   total: 'Итого',
   checkout: 'Оформить заказ',
   remove: 'Удалить',
-  
+
   // Checkout
   checkoutTitle: 'Оформление заказа',
   yourOrder: 'Ваш заказ',
@@ -36,13 +48,13 @@ export const translations = {
   sending: 'Отправка...',
   addressRequired: 'Укажите адрес доставки',
   phoneRequired: 'Укажите номер телефона',
-  
+
   // Favorites
   favoritesTitle: 'Избранное',
-  favoritesSubtitle: 'Ваши любимые букеты',
+  favoritesSubtitle: 'Ваши любимые растения',
   favoritesEmpty: 'Пока ничего не добавлено',
   viewCatalog: 'Смотреть каталог',
-  
+
   // Profile
   profileTitle: 'Профиль',
   ordersTitle: 'Мои заказы',
@@ -54,11 +66,6 @@ export const translations = {
   statusProcessing: 'В обработке',
   statusCompleted: 'Выполнен',
   statusCancelled: 'Отменён',
-  
-  // Product
-  addToCart: 'В корзину',
-  inStock: 'В наличии',
-  outOfStock: 'Нет в наличии',
 }
 
 export function useTranslation() {

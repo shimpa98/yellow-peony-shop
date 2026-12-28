@@ -29,6 +29,7 @@ export function useTelegram() {
   const [webApp, setWebApp] = useState(null)
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const [colorScheme, setColorScheme] = useState('light')
 
   useEffect(() => {
     let cancelled = false
@@ -38,15 +39,30 @@ export function useTelegram() {
       console.log('Telegram WebApp ready:', { hasWebApp: !!tg, hasUser: !!tgUser })
       setWebApp(tg)
       setUser(tgUser)
+      setColorScheme(tg?.colorScheme === 'dark' ? 'dark' : 'light')
       setReady(true)
+    }
+
+    const onThemeChange = () => {
+      if (!cancelled) setColorScheme(getWebApp()?.colorScheme === 'dark' ? 'dark' : 'light')
     }
 
     const tg = getWebApp()
     if (tg) {
       initWebApp(tg)
+      try {
+        tg.onEvent('themeChanged', onThemeChange)
+      } catch {
+        // старая версия клиента без событий
+      }
       finish(tg, readUser(tg))
       return () => {
         cancelled = true
+        try {
+          tg.offEvent('themeChanged', onThemeChange)
+        } catch {
+          // см. выше
+        }
       }
     }
 
@@ -66,6 +82,11 @@ export function useTelegram() {
       if (lateTg) {
         window.clearInterval(timer)
         initWebApp(lateTg)
+        try {
+          lateTg.onEvent('themeChanged', onThemeChange)
+        } catch {
+          // старая версия клиента без событий
+        }
         finish(lateTg, readUser(lateTg))
       } else if (attempts >= 20) {
         window.clearInterval(timer)
@@ -84,6 +105,7 @@ export function useTelegram() {
     webApp,
     user,
     ready,
+    colorScheme,
     isTelegram: Boolean(user),
   }
 }

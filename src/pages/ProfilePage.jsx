@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useApp } from '../context/AppProvider'
-import { formatPrice } from '../components/ProductCard'
+import { useApp } from '../context/useApp'
+import { formatPrice } from '../lib/product'
 import './Profile.css'
 
 export default function ProfilePage() {
   const location = useLocation()
   const { tgUser, dbUser, orders, updatePhone, isTelegram, loading, t } = useApp()
-  const [phone, setPhone] = useState(dbUser?.phone ?? '')
+  const [phone, setPhone] = useState('')
+  const [syncedPhone, setSyncedPhone] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [showSuccess, setShowSuccess] = useState(location.state?.orderSuccess ?? false)
   const currency = t.currency || 'BYN'
+
+  // подставляем телефон из профиля один раз, когда он загрузился
+  if (dbUser?.phone && syncedPhone !== dbUser.phone) {
+    setSyncedPhone(dbUser.phone)
+    setPhone((prev) => prev || dbUser.phone)
+  }
 
   const STATUS_LABELS = {
     new: t.statusNew,
@@ -22,13 +29,9 @@ export default function ProfilePage() {
   }
 
   useEffect(() => {
-    if (dbUser?.phone) setPhone(dbUser.phone)
-  }, [dbUser?.phone])
-
-  useEffect(() => {
     if (showSuccess) {
-      const t = setTimeout(() => setShowSuccess(false), 4000)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => setShowSuccess(false), 4000)
+      return () => clearTimeout(timer)
     }
   }, [showSuccess])
 

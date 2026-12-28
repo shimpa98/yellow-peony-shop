@@ -1,16 +1,94 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { useApp } from '../context/AppProvider'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useApp } from '../context/useApp'
 import './Layout.css'
 
+function IconCatalog() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+    </svg>
+  )
+}
+
+function IconHeart({ filled }) {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20.3 4.9 13a4.6 4.6 0 0 1 0-6.5 4.5 4.5 0 0 1 6.4 0l.7.7.7-.7a4.5 4.5 0 0 1 6.4 0 4.6 4.6 0 0 1 0 6.5Z" />
+    </svg>
+  )
+}
+
+function IconCart() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 8h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z" />
+      <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
+    </svg>
+  )
+}
+
+function IconProfile() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8.2" r="3.7" />
+      <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+    </svg>
+  )
+}
+
 const navItems = [
-  { to: '/', label: 'Каталог', icon: '🌸' },
-  { to: '/favorites', label: 'Избранное', icon: '♥' },
-  { to: '/cart', label: 'Корзина', icon: '🛒', badge: 'cart' },
-  { to: '/profile', label: 'Профиль', icon: '👤' },
+  { to: '/', label: 'Каталог', icon: IconCatalog },
+  { to: '/favorites', label: 'Избранное', icon: IconHeart },
+  { to: '/cart', label: 'Корзина', icon: IconCart, badge: 'cart' },
+  { to: '/profile', label: 'Профиль', icon: IconProfile },
 ]
 
 export default function Layout() {
-  const { cartCount, loading } = useApp()
+  const { cartCount, loading, webApp, colorScheme, notice } = useApp()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Тема Telegram → CSS-переменные и цвет шапки/фона окна
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorScheme
+    try {
+      webApp?.setHeaderColor?.('bg_color')
+      webApp?.setBackgroundColor?.('bg_color')
+    } catch {
+      // вне Telegram методы WebApp недоступны
+    }
+  }, [colorScheme, webApp])
+
+  // Кнопка «Назад» в шапке Telegram на всех страницах, кроме каталога
+  useEffect(() => {
+    const backButton = webApp?.BackButton
+    if (!backButton) return undefined
+
+    if (location.pathname === '/') {
+      backButton.hide()
+      return undefined
+    }
+
+    const onBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'))
+    try {
+      backButton.onClick(onBack)
+      backButton.show()
+    } catch {
+      // вне Telegram кнопки нет
+    }
+    return () => {
+      try {
+        backButton.offClick(onBack)
+        backButton.hide()
+      } catch {
+        // см. выше
+      }
+    }
+  }, [location.pathname, webApp, navigate])
 
   if (loading) {
     return (
@@ -26,14 +104,32 @@ export default function Layout() {
       <main className="app-main">
         <Outlet />
       </main>
+
+      {notice && (
+        <div className="app-toast" role="status">
+          {notice}
+        </div>
+      )}
+
       <nav className="bottom-nav">
-        {navItems.map(({ to, label, icon, badge }) => (
-          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <span className="nav-icon">
-              {icon}
-              {badge === 'cart' && cartCount > 0 && <span className="nav-badge">{cartCount}</span>}
-            </span>
-            <span className="nav-label">{label}</span>
+        {navItems.map(({ to, label, icon: Icon, badge }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          >
+            {({ isActive }) => (
+              <>
+                <span className="nav-icon">
+                  <Icon filled={isActive} />
+                  {badge === 'cart' && cartCount > 0 && (
+                    <span className="nav-badge">{cartCount > 99 ? '99+' : cartCount}</span>
+                  )}
+                </span>
+                <span className="nav-label">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- загрузка данных при монтировании, setState после await (ложное срабатывание компилятора) */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -9,10 +10,6 @@ export default function AdminOrders() {
   const [loading, setLoading] = useState(true)
   const [editingOrder, setEditingOrder] = useState(null)
   const [showModal, setShowModal] = useState(false)
-
-  useEffect(() => {
-    loadOrders()
-  }, [])
 
   async function loadOrders() {
     try {
@@ -27,6 +24,11 @@ export default function AdminOrders() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    loadOrders()
+     
+  }, [])
 
   async function handleUpdateStatus(orderId, status, adminComment) {
     try {

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- загрузка данных при монтировании, setState после await (ложное срабатывание компилятора) */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -11,10 +12,6 @@ export default function AdminDashboard() {
     pendingOrders: 0,
   })
   const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadStats()
-  }, [])
 
   async function loadStats() {
     try {
@@ -35,6 +32,11 @@ export default function AdminDashboard() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    loadStats()
+     
+  }, [])
 
   async function handleLogout() {
     await supabase.auth.signOut()

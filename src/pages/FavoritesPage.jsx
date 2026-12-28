@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useApp } from '../context/AppProvider'
+import { useApp } from '../context/useApp'
 import ProductCard from '../components/ProductCard'
 import './Favorites.css'
 
