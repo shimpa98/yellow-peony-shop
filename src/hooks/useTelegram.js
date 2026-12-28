@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 const DEV_USER = {
   id: 123456789,
@@ -7,16 +7,13 @@ const DEV_USER = {
   username: 'test_user',
 }
 
+const OVERRIDE_KEY = 'yp-theme'
+
 function getWebApp() {
   if (typeof window === 'undefined') return null
   return window.Telegram?.WebApp ?? null
 }
 
-// Тема: сначала Telegram, вне его — системная
-function theme(tg) {
-  if (tg?.colorScheme) return tg.colorScheme === 'dark' ? 'dark' : 'light'
-  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light'
-}
 function readUser(webApp) {
   return webApp?.initDataUnsafe?.user ?? null
 }
@@ -30,11 +27,54 @@ function initWebApp(tg) {
   }
 }
 
+// Яркость фона из "#rrggbb" (0..1); null — не удалось распознать
+function bgLuminance(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  if (!m) return null
+  const n = parseInt(m[1], 16)
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255
+}
+
+// Автотема: colorScheme Telegram; если клиент врёт (десктоп шлёт 'light'
+// при тёмной теме) — смотрим на реальный цвет фона themeParams;
+// вне Telegram — системная prefers-color-scheme.
+export function detectTheme(tg) {
+  if (tg?.colorScheme === 'dark') return 'dark'
+  const lum = bgLuminance(tg?.themeParams?.bg_color)
+  if (lum != null) return lum < 0.45 ? 'dark' : 'light'
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light'
+}
+
+export function readOverride() {
+  try {
+    const v = window.localStorage?.getItem(OVERRIDE_KEY)
+    return v === 'dark' || v === 'light' ? v : null
+  } catch {
+    return null
+  }
+}
+
 export function useTelegram() {
   const [webApp, setWebApp] = useState(null)
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
-  const [colorScheme, setColorScheme] = useState(() => theme(getWebApp()))
+  const [auto, setAuto] = useState(() => detectTheme(getWebApp()))
+  const [override, setOverride] = useState(readOverride)
+
+  // Ручной выбор важнее автодетекта и живёт в localStorage
+  const colorScheme = useMemo(() => override ?? auto, [override, auto])
+
+  const toggleTheme = useCallback(() => {
+    setOverride((prev) => {
+      const next = (prev ?? (detectTheme(getWebApp()) || 'light')) === 'dark' ? 'light' : 'dark'
+      try {
+        window.localStorage?.setItem(OVERRIDE_KEY, next)
+      } catch {
+        // localStorage может быть недоступен — тема применится до перезагрузки
+      }
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -44,14 +84,14 @@ export function useTelegram() {
       console.log('Telegram WebApp ready:', { hasWebApp: !!tg, hasUser: !!tgUser })
       setWebApp(tg)
       setUser(tgUser)
-      setColorScheme(theme(tg))
+      setAuto(detectTheme(tg))
       setReady(true)
     }
 
-    // Вне Telegram следим за системной темой (встроенный браузер Telegram её отдаёт)
+    // Системная тема (встроенный браузер Telegram её отдаёт)
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const onMedia = (e) => {
-      if (!cancelled && !getWebApp()) setColorScheme(e.matches ? 'dark' : 'light')
+    const onMedia = () => {
+      if (!cancelled) setAuto(detectTheme(getWebApp()))
     }
     try {
       media?.addEventListener?.('change', onMedia)
@@ -60,7 +100,7 @@ export function useTelegram() {
     }
 
     const onThemeChange = () => {
-      if (!cancelled) setColorScheme(theme(getWebApp()))
+      if (!cancelled) setAuto(detectTheme(getWebApp()))
     }
 
     const tg = getWebApp()
@@ -125,6 +165,7 @@ export function useTelegram() {
     user,
     ready,
     colorScheme,
+    toggleTheme,
     isTelegram: Boolean(user),
   }
 }

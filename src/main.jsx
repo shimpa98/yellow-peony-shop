@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { createRoot } from 'react-dom/client'
+import { detectTheme, readOverride } from './hooks/useTelegram'
 import './index.css'
 import App from './App.jsx'
 
@@ -14,11 +15,10 @@ if (window.location.hash) {
 }
 
 // Тема — как можно раньше, до первого рендера: в тёмном Telegram не мигнёт светлым.
-// Вне Telegram (браузер, встроенное окно) ориентируемся на системную тему.
+// Ручной выбор (переключатель в каталоге) важнее автодетекта.
 try {
-  const tg = window.Telegram?.WebApp
-  const dark = tg?.colorScheme ? tg.colorScheme === 'dark' : !!window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  document.documentElement.dataset.theme =
+    readOverride() ?? detectTheme(window.Telegram?.WebApp)
 } catch {
   // остаётся светлая тема по умолчанию
 }

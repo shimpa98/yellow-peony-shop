@@ -7,7 +7,7 @@ import { AppContext } from './useApp'
 
 
 export function AppProvider({ children }) {
-  const { user: tgUser, webApp, isTelegram } = useTelegram()
+  const { user: tgUser, webApp, isTelegram, colorScheme, toggleTheme } = useTelegram()
   const { t } = useTranslation()
   const [dbUser, setDbUser] = useState(null)
   const [categories, setCategories] = useState([])
@@ -292,6 +292,8 @@ export function AppProvider({ children }) {
     refreshOrders: loadOrders,
     notice,
     showNotice,
+    colorScheme,
+    toggleTheme,
     t,
   }
 

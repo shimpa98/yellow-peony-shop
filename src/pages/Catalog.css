@@ -1,5 +1,31 @@
 /* Липкая панель поиска и категорий */
 
+.catalog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.theme-toggle:active {
+  transform: scale(0.9);
+}
+
 .catalog-toolbar {
   position: sticky;
   top: 0;
