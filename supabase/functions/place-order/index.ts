@@ -11,75 +11,33 @@
 // (только для локальной разработки без подписи initData).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Content-Type": "application/json",
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: CORS });
-
-const enc = new TextEncoder();
-
-// Проверка initData по документации Telegram:
-// secret = HMAC("WebAppData", bot_token); hash == HMAC(secret, data_check_string)
-async function verifyInitData(initData: string, botToken: string, maxAgeSec = 86400) {
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash") ?? "";
-  params.delete("hash");
-  const dataCheckString = [...params.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("\n");
-
-  const secretKey = await crypto.subtle.importKey(
-    "raw", enc.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
-  const secret = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
-  const signKey = await crypto.subtle.importKey(
-    "raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
-  const calc = await crypto.subtle.sign("HMAC", signKey, enc.encode(dataCheckString));
-  const hex = [...new Uint8Array(calc)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (hex !== hash) throw new Error("bad signature");
-
-  const authDate = Number(params.get("auth_date") ?? 0);
-  if (!authDate || Date.now() / 1000 - authDate > maxAgeSec) throw new Error("expired initData");
-
-  const user = JSON.parse(params.get("user") ?? "null");
-  if (!user?.id) throw new Error("no user");
-  return user as { id: number };
-}
+import { json, optionsResponse, readJson } from "../_shared/http.ts";
+import {
+  resolveTelegramUser,
+  telegramAuthMessage,
+  telegramAuthStatus,
+} from "../_shared/telegram.ts";
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "OPTIONS") return optionsResponse();
   if (req.method !== "POST") return json({ error: "POST only", code: "validation" }, 405);
 
   try {
-    const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return json({ error: "Некорректный запрос", code: "validation" }, 400);
-    }
+    const body = await readJson(req);
+    if (!body) return json({ error: "Некорректный запрос", code: "validation" }, 400);
 
-    // Покупатель определяется ИЗ ПРОВЕРЕННЫХ данных Telegram,
-    // никогда из тела запроса
     let userId: number;
-    const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
-    if (typeof body.init_data === "string" && body.init_data.length > 0) {
-      if (!botToken) {
-        return json({ error: "Функция не настроена (TELEGRAM_BOT_TOKEN)", code: "server" }, 503);
-      }
-      const user = await verifyInitData(body.init_data, botToken);
-      userId = Number(user.id);
-    } else if (Deno.env.get("ALLOW_UNSIGNED") === "true") {
-      userId = Number(body.user_id); // только локальная разработка
-    } else {
-      return json({ error: "Откройте магазин через меню бота", code: "unauthorized" }, 401);
-    }
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
-      return json({ error: "Откройте магазин через меню бота", code: "unauthorized" }, 401);
+    try {
+      userId = (await resolveTelegramUser(body)).id;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const status = telegramAuthStatus(msg);
+      return json({
+        error: status === 401
+          ? "Сессия устарела — закройте магазин и откройте заново из бота"
+          : telegramAuthMessage(msg),
+        code: status === 503 ? "server" : "unauthorized",
+      }, status);
     }
 
     const requestId = typeof body.request_id === "string" ? body.request_id : "";
@@ -105,9 +63,6 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, ...(data as Record<string, unknown>) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes("signature") || msg.includes("expired") || msg.includes("no user")) {
-      return json({ error: "Сессия устарела — закройте магазин и откройте заново из бота", code: "unauthorized" }, 401);
-    }
     return json({ error: msg, code: "server" }, 500);
   }
 });

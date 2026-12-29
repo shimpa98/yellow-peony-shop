@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
+import { callPlaceOrder, callShop } from '../lib/api'
 import { useTelegram } from '../hooks/useTelegram'
 import { useTranslation } from '../i18n/translations'
 import { getProductPrice as calcProductPrice } from '../lib/product'
@@ -20,6 +21,10 @@ export function AppProvider({ children }) {
   const noticeTimer = useRef(null)
 
   const userId = tgUser?.id
+  const shopAuth = useMemo(
+    () => ({ initData: webApp?.initData || null, user: tgUser }),
+    [webApp, tgUser],
+  )
 
   const showNotice = useCallback((message) => {
     setNotice(message)
@@ -27,32 +32,12 @@ export function AppProvider({ children }) {
     noticeTimer.current = setTimeout(() => setNotice(null), 2800)
   }, [])
 
-  const syncUser = useCallback(async () => {
-    if (!userId) return null
-
-    const { data, error } = await supabase
-      .from('users')
-      .upsert(
-        {
-          telegram_id: userId,
-          username: tgUser.username ?? null,
-          first_name: tgUser.first_name ?? null,
-          last_name: tgUser.last_name ?? null,
-          photo_url: tgUser.photo_url ?? null,
-        },
-        { onConflict: 'telegram_id' },
-      )
-      .select()
-      .single()
-
-    if (error) {
-      console.error('User sync error:', error)
-      return null
-    }
-
-    setDbUser(data)
-    return data
-  }, [userId, tgUser])
+  const applyShopState = useCallback((data) => {
+    if (data.user) setDbUser(data.user)
+    if (Array.isArray(data.cart)) setCart(data.cart)
+    if (Array.isArray(data.favorites)) setFavorites(data.favorites)
+    if (Array.isArray(data.orders)) setOrders(data.orders)
+  }, [])
 
   const loadCatalog = useCallback(async () => {
     const [{ data: cats }, { data: prods }] = await Promise.all([
@@ -63,38 +48,17 @@ export function AppProvider({ children }) {
     setProducts(prods ?? [])
   }, [])
 
-  // Вне Telegram у покупателя нет id — корзину и избранное не запрашиваем,
-  // чтобы не отправлять в bigint-колонку строку 'anonymous'
-  const loadCart = useCallback(async () => {
+  const loadShopState = useCallback(async () => {
     if (!userId) {
+      setDbUser(null)
       setCart([])
-      return
-    }
-    const { data } = await supabase.from('cart').select('*, products(*)').eq('user_id', userId)
-    setCart(data ?? [])
-  }, [userId])
-
-  const loadFavorites = useCallback(async () => {
-    if (!userId) {
       setFavorites([])
-      return
-    }
-    const { data } = await supabase.from('favorites').select('product_id, products(*)').eq('user_id', userId)
-    setFavorites((data ?? []).map((f) => f.products).filter(Boolean))
-  }, [userId])
-
-  const loadOrders = useCallback(async () => {
-    if (!userId) {
       setOrders([])
       return
     }
-    const { data } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-    setOrders(data ?? [])
-  }, [userId])
+    const data = await callShop('get_state', {}, shopAuth)
+    applyShopState(data)
+  }, [userId, shopAuth, applyShopState])
 
   useEffect(() => {
     let cancelled = false
@@ -122,15 +86,15 @@ export function AppProvider({ children }) {
 
     async function syncUserData() {
       try {
-        await syncUser()
-        await Promise.all([loadCart(), loadFavorites(), loadOrders()])
+        await callShop('sync_user', {}, shopAuth)
+        await loadShopState()
       } catch (error) {
         console.error('User sync error:', error)
       }
     }
 
     syncUserData()
-  }, [userId, syncUser, loadCart, loadFavorites, loadOrders])
+  }, [userId, shopAuth, loadShopState])
 
   // Тема Telegram → атрибут data-theme на <html>; действует на всех маршрутах,
   // включая админку (она вне Layout)
@@ -147,65 +111,65 @@ export function AppProvider({ children }) {
     async (productId, quantity = 1, priceOption = null) => {
       if (!userId) return requireTelegram()
 
-      const { error } = await supabase.from('cart').upsert(
-        {
-          user_id: userId,
-          product_id: productId,
-          quantity,
-          price_option: priceOption,
-        },
-        { onConflict: 'user_id,product_id' },
-      )
-
-      if (!error) await loadCart()
-      webApp?.HapticFeedback?.impactOccurred('light')
-      return { error: error?.message }
+      try {
+        const data = await callShop(
+          'cart_upsert',
+          { product_id: productId, quantity, price_option: priceOption },
+          shopAuth,
+        )
+        applyShopState(data)
+        webApp?.HapticFeedback?.impactOccurred('light')
+        return { error: null }
+      } catch (error) {
+        return { error: error.message }
+      }
     },
-    [userId, loadCart, webApp, requireTelegram],
+    [userId, shopAuth, applyShopState, webApp, requireTelegram],
   )
 
   const updateCartQuantity = useCallback(
     async (productId, quantity) => {
       if (!userId) return requireTelegram()
 
-      if (quantity <= 0) {
-        await supabase.from('cart').delete().eq('user_id', userId).eq('product_id', productId)
-      } else {
-        await supabase.from('cart').update({ quantity }).eq('user_id', userId).eq('product_id', productId)
+      try {
+        const data = await callShop('cart_update', { product_id: productId, quantity }, shopAuth)
+        applyShopState(data)
+      } catch (error) {
+        console.error('Cart update error:', error)
       }
-      await loadCart()
     },
-    [userId, loadCart, requireTelegram],
+    [userId, shopAuth, applyShopState, requireTelegram],
   )
 
   const removeFromCart = useCallback(
     async (productId) => {
       if (!userId) return requireTelegram()
 
-      await supabase.from('cart').delete().eq('user_id', userId).eq('product_id', productId)
-      await loadCart()
-      webApp?.HapticFeedback?.impactOccurred('light')
+      try {
+        const data = await callShop('cart_remove', { product_id: productId }, shopAuth)
+        applyShopState(data)
+        webApp?.HapticFeedback?.impactOccurred('light')
+      } catch (error) {
+        console.error('Cart remove error:', error)
+      }
     },
-    [userId, loadCart, webApp, requireTelegram],
+    [userId, shopAuth, applyShopState, webApp, requireTelegram],
   )
 
   const toggleFavorite = useCallback(
     async (productId) => {
       if (!userId) return requireTelegram()
 
-      const isFav = favorites.some((p) => p.id === productId)
-
-      if (isFav) {
-        await supabase.from('favorites').delete().eq('user_id', userId).eq('product_id', productId)
-      } else {
-        await supabase.from('favorites').insert({ user_id: userId, product_id: productId })
+      try {
+        const data = await callShop('favorite_toggle', { product_id: productId }, shopAuth)
+        applyShopState(data)
+        webApp?.HapticFeedback?.impactOccurred('medium')
+        return { isFav: Boolean(data.is_favorite) }
+      } catch (error) {
+        return { error: error.message }
       }
-
-      await loadFavorites()
-      webApp?.HapticFeedback?.impactOccurred('medium')
-      return { isFav: !isFav }
     },
-    [userId, favorites, loadFavorites, webApp, requireTelegram],
+    [userId, shopAuth, applyShopState, webApp, requireTelegram],
   )
 
   const isFavorite = useCallback((productId) => favorites.some((p) => p.id === productId), [favorites])
@@ -241,111 +205,48 @@ export function AppProvider({ children }) {
       if (blocked) return { error: t.unavailableInCart }
       if (!requestId) return { error: t.orderFailed }
 
-      const afterOrder = async () => {
-        if (phone && phone !== dbUser?.phone) {
-          await supabase.from('users').update({ phone }).eq('telegram_id', userId)
-          setDbUser((u) => (u ? { ...u, phone } : u))
-        }
-        await Promise.all([loadCart(), loadOrders()])
-        webApp?.HapticFeedback?.notificationOccurred('success')
-      }
-
-      const payload = {
-        init_data: webApp?.initData || null,
-        request_id: requestId,
-        items: cart.map((it) => ({
-          product_id: it.product_id,
-          quantity: it.quantity,
-          price_option: it.price_option || null,
-        })),
-        delivery_address: deliveryAddress,
-        phone,
-        comment,
-      }
-
-      // Оформление ТОЛЬКО на сервере: подпись initData проверяется функцией,
-      // цены/итог/очистка корзины — одной транзакцией create_order() в БД.
-      // Клиентского fallback в проде нет: при сбое корзина сохраняется.
-      // Для локальной разработки без функции: VITE_ALLOW_CLIENT_ORDERS=true
-      // (или режим npm run dev).
       try {
-        const res = await fetch(`${supabaseUrl}/functions/v1/place-order`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: supabaseAnonKey,
-            Authorization: `Bearer ${supabaseAnonKey}`,
+        await callPlaceOrder(
+          {
+            request_id: requestId,
+            items: cart.map((it) => ({
+              product_id: it.product_id,
+              quantity: it.quantity,
+              price_option: it.price_option || null,
+            })),
+            delivery_address: deliveryAddress,
+            phone,
+            comment,
           },
-          body: JSON.stringify(payload),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (res.ok && data.ok) {
-          await afterOrder()
-          return { error: null }
+          shopAuth,
+        )
+        if (phone && phone !== dbUser?.phone) {
+          const data = await callShop('update_phone', { phone }, shopAuth)
+          if (data.user) setDbUser(data.user)
         }
-        if (res.status !== 404) return { error: data.error || t.orderFailed }
-        // 404 — функция не задеплоена: прод не идёт на клиент (см. ниже)
-      } catch {
-        // сеть/функция недоступны
+        await loadShopState()
+        webApp?.HapticFeedback?.notificationOccurred('success')
+        return { error: null }
+      } catch (error) {
+        if (error.status === 404) return { error: t.orderUnavailable }
+        return { error: error.message || t.orderFailed }
       }
-
-      const allowClientOrders =
-        import.meta.env.DEV || import.meta.env.VITE_ALLOW_CLIENT_ORDERS === 'true'
-      if (!allowClientOrders) return { error: t.orderUnavailable }
-
-      // --- локальная разработка: прямая вставка (fallback) ---
-      const items = cart.map((item) => ({
-        product_id: item.product_id,
-        name: item.products?.name,
-        quantity: item.quantity,
-        price: calcProductPrice(item.products, item.price_option) ?? null,
-        price_option: item.price_option || null,
-      }))
-
-      const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)
-
-      const { error } = await supabase.from('orders').insert({
-        user_id: userId,
-        request_id: requestId,
-        items,
-        total,
-        delivery_address: deliveryAddress,
-        phone,
-        comment,
-        status: 'new',
-      })
-
-      if (error) {
-        // идемпотентность: повтор с тем же requestId возвращает существующий заказ
-        if (error.code === '23505') {
-          const { data: existing } = await supabase
-            .from('orders')
-            .select('id')
-            .eq('user_id', userId)
-            .eq('request_id', requestId)
-            .maybeSingle()
-          if (existing) {
-            await afterOrder()
-            return { error: null }
-          }
-        }
-        return { error: error.message }
-      }
-
-      await afterOrder()
-      return { error: null }
     },
-    [userId, cart, dbUser, loadCart, loadOrders, webApp, requireTelegram, t.unavailableInCart, t.orderFailed, t.orderUnavailable],
+    [userId, cart, dbUser, shopAuth, loadShopState, webApp, requireTelegram, t.unavailableInCart, t.orderFailed, t.orderUnavailable],
   )
 
   const updatePhone = useCallback(
     async (phone) => {
       if (!userId) return requireTelegram()
-      const { error } = await supabase.from('users').update({ phone }).eq('telegram_id', userId)
-      if (!error) setDbUser((u) => (u ? { ...u, phone } : u))
-      return { error: error?.message }
+      try {
+        const data = await callShop('update_phone', { phone }, shopAuth)
+        if (data.user) setDbUser(data.user)
+        return { error: null }
+      } catch (error) {
+        return { error: error.message }
+      }
     },
-    [userId, requireTelegram],
+    [userId, shopAuth, requireTelegram],
   )
 
   const value = {
@@ -370,7 +271,7 @@ export function AppProvider({ children }) {
     getProductPrice,
     placeOrder,
     updatePhone,
-    refreshOrders: loadOrders,
+    refreshOrders: loadShopState,
     notice,
     showNotice,
     colorScheme,
@@ -380,4 +281,3 @@ export function AppProvider({ children }) {
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
-

@@ -1,7 +1,7 @@
  
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { callAdmin } from '../lib/api'
 import './admin-shared.css'
 import './AdminOrders.css'
 
@@ -39,13 +39,13 @@ export default function AdminOrders() {
   useEffect(() => {
     async function load() {
       setLoading(true)
-      const [ordersRes, usersRes] = await Promise.all([
-        supabase.from('orders').select('*').order('created_at', { ascending: false }),
-        supabase.from('users').select('telegram_id, username, first_name, last_name, phone, photo_url'),
-      ])
-      if (ordersRes.error) setError(ordersRes.error.message)
-      setOrders(ordersRes.data ?? [])
-      setClients(Object.fromEntries((usersRes.data ?? []).map((c) => [String(c.telegram_id), c])))
+      try {
+        const data = await callAdmin('orders_list')
+        setOrders(data.orders ?? [])
+        setClients(data.clients ?? {})
+      } catch (err) {
+        setError(err.message)
+      }
       setLoading(false)
     }
     load()
@@ -88,10 +88,13 @@ export default function AdminOrders() {
   }, [orders])
 
   async function handleUpdate(orderId, fields) {
-    const { error } = await supabase.from('orders').update(fields).eq('id', orderId)
-    if (error) throw error
+    const data = await callAdmin('order_update', {
+      id: orderId,
+      status: fields.status,
+      admin_comment: fields.admin_comment,
+    })
     setEditing(null)
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...fields } : o)))
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...(data.order ?? fields) } : o)))
   }
 
   if (loading) return <div className="admin-page">Загрузка...</div>

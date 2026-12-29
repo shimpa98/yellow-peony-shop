@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { callAdmin } from '../lib/api'
 import './admin-shared.css'
 import './AdminLogin.css'
 
@@ -23,6 +24,13 @@ export default function AdminLogin() {
       })
 
       if (error) throw error
+
+      try {
+        await callAdmin('me')
+      } catch (adminError) {
+        await supabase.auth.signOut()
+        throw new Error(adminError.message || 'Нет доступа к админ-панели', { cause: adminError })
+      }
 
       navigate('/admin')
     } catch (err) {

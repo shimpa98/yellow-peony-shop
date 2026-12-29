@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { callAdmin } from '../lib/api'
 import './admin-shared.css'
 import './AdminDashboard.css'
 
@@ -17,18 +18,12 @@ export default function AdminDashboard() {
 
   async function loadStats() {
     try {
-      const [products, orders, pendingOrders, unpricedOrders] = await Promise.all([
-        supabase.from('products').select('id', { count: 'exact', head: true }),
-        supabase.from('orders').select('id', { count: 'exact', head: true }),
-        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('pricing_status', 'pending_confirmation'),
-      ])
-
+      const { stats: next } = await callAdmin('stats')
       setStats({
-        products: products.count || 0,
-        orders: orders.count || 0,
-        pendingOrders: pendingOrders.count || 0,
-        unpricedOrders: unpricedOrders.count || 0,
+        products: next.products || 0,
+        orders: next.orders || 0,
+        pendingOrders: next.pendingOrders || 0,
+        unpricedOrders: next.unpricedOrders || 0,
       })
     } catch (error) {
       console.error('Error loading stats:', error)

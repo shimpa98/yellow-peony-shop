@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { callAdmin, fileToBase64 } from '../lib/api'
 import './admin-shared.css'
 import './AdminProducts.css'
 
@@ -21,12 +21,13 @@ export default function AdminProducts() {
 
   async function loadData() {
     setLoading(true)
-    const [{ data: prods }, { data: cats }] = await Promise.all([
-      supabase.from('products').select('*').order('name'),
-      supabase.from('categories').select('*').order('name'),
-    ])
-    setProducts(prods ?? [])
-    setCategories(cats ?? [])
+    try {
+      const data = await callAdmin('products_list')
+      setProducts(data.products ?? [])
+      setCategories(data.categories ?? [])
+    } catch (error) {
+      alert('Ошибка загрузки: ' + error.message)
+    }
     setLoading(false)
   }
 
@@ -54,21 +55,12 @@ export default function AdminProducts() {
       is_available_for_order: productData.is_available_for_order,
     }
 
-    let error
-    if (editingProduct.id) {
-      const { error: updateError } = await supabase
-        .from('products')
-        .update(dataToSave)
-        .eq('id', editingProduct.id)
-      error = updateError
-    } else {
-      const { error: insertError } = await supabase
-        .from('products')
-        .insert(dataToSave)
-      error = insertError
-    }
-
-    if (error) {
+    try {
+      await callAdmin('product_save', {
+        ...dataToSave,
+        id: editingProduct.id || null,
+      })
+    } catch (error) {
       alert('Ошибка сохранения: ' + error.message)
       return
     }
@@ -79,8 +71,9 @@ export default function AdminProducts() {
 
   async function handleDelete(id) {
     if (!confirm('Удалить товар?')) return
-    const { error } = await supabase.from('products').delete().eq('id', id)
-    if (error) {
+    try {
+      await callAdmin('product_delete', { id })
+    } catch (error) {
       alert('Ошибка удаления: ' + error.message)
       return
     }
@@ -202,27 +195,12 @@ function ProductModal({ product, categories, onSave, onClose }) {
 
     setUploading(true)
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Date.now()}.${fileExt}`
-      const filePath = `${fileName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('products')
-        .upload(filePath, file, {
-          upsert: true,
-          contentType: file.type
-        })
-
-      if (uploadError) {
-        console.error('Upload error details:', uploadError)
-        throw uploadError
-      }
-
-      const { data } = supabase.storage
-        .from('products')
-        .getPublicUrl(filePath)
-
-      setForm({ ...form, image_url: data.publicUrl })
+      const contentBase64 = await fileToBase64(file)
+      const data = await callAdmin('storage_upload', {
+        content_type: file.type,
+        content_base64: contentBase64,
+      })
+      setForm({ ...form, image_url: data.url })
     } catch (error) {
       console.error('Error uploading image:', error)
       alert(`Ошибка загрузки фото: ${error.message}`)
@@ -234,29 +212,8 @@ function ProductModal({ product, categories, onSave, onClose }) {
   async function loadGalleryImages() {
     setLoadingGallery(true)
     try {
-      const { data, error } = await supabase.storage
-        .from('products')
-        .list('', {
-          limit: 100,
-          offset: 0,
-          sortBy: { column: 'created_at', order: 'desc' }
-        })
-
-      if (error) throw error
-
-      const images = data
-        .filter(file => file.name.match(/\.(jpg|jpeg|png|gif|webp)$/i))
-        .map(file => {
-          const { data: urlData } = supabase.storage
-            .from('products')
-            .getPublicUrl(file.name)
-          return {
-            name: file.name,
-            url: urlData.publicUrl
-          }
-        })
-
-      setGalleryImages(images)
+      const data = await callAdmin('storage_list')
+      setGalleryImages(data.images ?? [])
       setShowGallery(true)
     } catch (error) {
       console.error('Error loading gallery:', error)
