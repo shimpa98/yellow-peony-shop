@@ -61,7 +61,7 @@ export default function CartPage() {
                 <div className="cart-item-actions">
                   <div className="quantity-control">
                     <button type="button" onClick={() => updateCartQuantity(item.product_id, item.quantity - 1)} aria-label="Меньше">−</button>
-                    <span>{item.quantity}</span>
+                    <span key={item.quantity} className="is-bump">{item.quantity}</span>
                     <button type="button" onClick={() => updateCartQuantity(item.product_id, item.quantity + 1)} aria-label="Больше">+</button>
                   </div>
                   <button type="button" className="btn-remove" onClick={() => removeFromCart(item.product_id)}>{t.remove}</button>

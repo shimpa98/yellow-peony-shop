@@ -4,9 +4,10 @@ import { useApp } from '../context/useApp'
 import { formatPrice, getProductPrice, getOptions, needsOptionChoice, isReserved, hasPrice, placeholderEmoji } from '../lib/product'
 import './ProductCard.css'
 
-export default function ProductCard({ product, compact = false }) {
+export default function ProductCard({ product, compact = false, stagger = 0 }) {
   const { toggleFavorite, isFavorite, t } = useApp()
   const [imgError, setImgError] = useState(false)
+  const [popFav, setPopFav] = useState(false)
 
   const options = getOptions(product)
   const multi = needsOptionChoice(product)
@@ -18,13 +19,19 @@ export default function ProductCard({ product, compact = false }) {
   async function handleToggleFav(e) {
     e.preventDefault()
     e.stopPropagation()
+    setPopFav(true)
+    window.setTimeout(() => setPopFav(false), 420)
     await toggleFavorite(product.id)
   }
 
   const showChips = multi && options.some((o) => o.label)
 
   return (
-    <Link to={`/product/${product.id}`} className={`product-card${compact ? ' compact' : ''}`}>
+    <Link
+      to={`/product/${product.id}`}
+      className={`product-card${compact ? ' compact' : ''}`}
+      style={{ '--stagger': stagger }}
+    >
       <div className="product-image-wrap">
         {product.image_url && !imgError ? (
           <img
@@ -39,7 +46,7 @@ export default function ProductCard({ product, compact = false }) {
         )}
         <button
           type="button"
-          className={`fav-btn${fav ? ' active' : ''}`}
+          className={`fav-btn${fav ? ' active' : ''}${popFav ? ' is-popping' : ''}`}
           onClick={handleToggleFav}
           aria-label="Избранное"
         >

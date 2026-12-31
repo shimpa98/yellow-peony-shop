@@ -1,0 +1,35 @@
+.fly-to-cart-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 320;
+  overflow: hidden;
+}
+
+.fly-to-cart {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  background: var(--primary-soft);
+  will-change: transform, opacity;
+}
+
+.fly-to-cart img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fly-to-cart.is-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  background:
+    radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--primary) 18%, var(--card)) 0%, transparent 60%),
+    var(--primary-soft);
+}

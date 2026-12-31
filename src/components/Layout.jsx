@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/useApp'
+import FlyToCart from './FlyToCart'
+import { LAND_EVENT } from '../lib/motion'
 import './Layout.css'
 
 function IconCatalog() {
@@ -51,6 +53,8 @@ export default function Layout() {
   const { cartCount, loading, webApp, colorScheme, notice } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
+  const [cartLanded, setCartLanded] = useState(false)
+  const prevCount = useRef(cartCount)
 
   // Цвет шапки/фона окна Telegram под тему (сам атрибут темы ставит AppProvider)
   useEffect(() => {
@@ -89,6 +93,24 @@ export default function Layout() {
     }
   }, [location.pathname, webApp, navigate])
 
+  useEffect(() => {
+    let timer
+    function onLand() {
+      setCartLanded(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => setCartLanded(false), 420)
+    }
+    window.addEventListener(LAND_EVENT, onLand)
+    return () => {
+      window.removeEventListener(LAND_EVENT, onLand)
+      clearTimeout(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    prevCount.current = cartCount
+  }, [cartCount])
+
   if (loading) {
     return (
       <div className="loading-screen">
@@ -101,7 +123,9 @@ export default function Layout() {
   return (
     <div className="app-layout">
       <main className="app-main">
-        <Outlet />
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
 
       {notice && (
@@ -109,6 +133,8 @@ export default function Layout() {
           {notice}
         </div>
       )}
+
+      <FlyToCart />
 
       <nav className="bottom-nav">
         {navItems.map(({ to, label, icon: Icon, badge }) => (
@@ -120,10 +146,18 @@ export default function Layout() {
           >
             {({ isActive }) => (
               <>
-                <span className="nav-icon">
+                <span
+                  className={`nav-icon${badge === 'cart' && cartLanded ? ' is-landing' : ''}`}
+                  {...(badge === 'cart' ? { 'data-cart-target': '' } : {})}
+                >
                   <Icon filled={isActive} />
                   {badge === 'cart' && cartCount > 0 && (
-                    <span className="nav-badge">{cartCount > 99 ? '99+' : cartCount}</span>
+                    <span
+                      key={cartCount}
+                      className={`nav-badge${cartCount !== prevCount.current ? ' is-popping' : ''}`}
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
                   )}
                 </span>
                 <span className="nav-label">{label}</span>

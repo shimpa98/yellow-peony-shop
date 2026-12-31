@@ -2,6 +2,7 @@ import { Component } from 'react'
 import { createRoot } from 'react-dom/client'
 import { detectTheme, readOverride } from './hooks/useTelegram'
 import './index.css'
+import './animations.css'
 import App from './App.jsx'
 
 // Clean Telegram query parameters from URL hash immediately

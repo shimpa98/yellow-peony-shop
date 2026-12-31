@@ -132,10 +132,10 @@
   color: var(--text-muted);
 }
 
-.btn-add {
+.btn-add-cart {
   margin-top: 4px;
 }
 
-.btn-add:disabled {
+.btn-add-cart:disabled {
   filter: grayscale(0.2);
 }

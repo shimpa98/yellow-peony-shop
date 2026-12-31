@@ -1,0 +1,193 @@
+/* Анимации витрины. При prefers-reduced-motion почти всё отключается. */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes heart-burst {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes cart-land {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes badge-pop {
+  0% { transform: scale(0.4); }
+  70% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cart-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes qty-bump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes empty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes theme-spin {
+  from { transform: rotate(-40deg) scale(0.86); opacity: 0.4; }
+  to { transform: rotate(0) scale(1); opacity: 1; }
+}
+
+@keyframes option-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes added-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.page-enter {
+  animation: page-in 0.28s ease both;
+}
+
+.product-grid .product-card {
+  animation: card-in 0.38s ease both;
+  animation-delay: calc(min(var(--stagger, 0), 10) * 45ms);
+}
+
+.fav-btn.is-popping {
+  animation: heart-pop 0.38s ease;
+}
+
+.fav-btn.is-popping::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: heart-burst 0.42s ease-out;
+  pointer-events: none;
+}
+
+.nav-icon.is-landing {
+  animation: cart-land 0.42s ease;
+  color: var(--accent);
+}
+
+.nav-badge.is-popping {
+  animation: badge-pop 0.34s ease;
+}
+
+.cart-item {
+  animation: cart-item-in 0.3s ease both;
+}
+
+.cart-item:nth-child(2) { animation-delay: 40ms; }
+.cart-item:nth-child(3) { animation-delay: 80ms; }
+.cart-item:nth-child(4) { animation-delay: 120ms; }
+.cart-item:nth-child(n + 5) { animation-delay: 150ms; }
+
+.quantity-control span.is-bump {
+  display: inline-block;
+  animation: qty-bump 0.28s ease;
+}
+
+.empty-state span {
+  animation: empty-float 2.6s ease-in-out infinite;
+}
+
+.theme-toggle svg {
+  animation: theme-spin 0.28s ease;
+}
+
+.option-card {
+  animation: option-in 0.28s ease both;
+}
+
+.option-card:nth-of-type(2) { animation-delay: 40ms; }
+.option-card:nth-of-type(3) { animation-delay: 80ms; }
+.option-card:nth-of-type(4) { animation-delay: 120ms; }
+.option-card:nth-of-type(n + 5) { animation-delay: 150ms; }
+
+.btn-add-cart.is-added {
+  background: var(--success);
+  color: #fff;
+  animation: added-pop 0.34s ease;
+}
+
+.product-detail-image img,
+.product-detail-image .product-image-placeholder {
+  animation: card-in 0.4s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .product-grid .product-card,
+  .fav-btn.is-popping,
+  .fav-btn.is-popping::after,
+  .nav-icon.is-landing,
+  .nav-badge.is-popping,
+  .cart-item,
+  .quantity-control span.is-bump,
+  .empty-state span,
+  .theme-toggle svg,
+  .option-card,
+  .btn-add-cart.is-added,
+  .product-detail-image img,
+  .product-detail-image .product-image-placeholder,
+  .loading-flower,
+  .app-toast,
+  .success-banner {
+    animation: none !important;
+  }
+}

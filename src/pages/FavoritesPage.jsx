@@ -21,8 +21,8 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <div className="product-grid">
-          {favorites.map((product) => (
-            <ProductCard key={product.id} product={product} compact />
+          {favorites.map((product, index) => (
+            <ProductCard key={product.id} product={product} compact stagger={index} />
           ))}
         </div>
       )}

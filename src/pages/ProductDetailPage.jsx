@@ -1,16 +1,21 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../context/useApp'
 import { formatPrice, getProductPrice, getOptions, needsOptionChoice, isReserved, hasPrice, placeholderEmoji } from '../lib/product'
+import { requestFlyToCart } from '../lib/motion'
 import './ProductDetail.css'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { products, addToCart, toggleFavorite, isFavorite, isTelegram, t } = useApp()
+  const { products, addToCart, toggleFavorite, isFavorite, t } = useApp()
   const [selectedOption, setSelectedOption] = useState(null)
   const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [popFav, setPopFav] = useState(false)
   const [imgError, setImgError] = useState(false)
+  const imageRef = useRef(null)
+  const addedTimer = useRef(null)
 
   const product = products.find((p) => p.id === id)
 
@@ -20,6 +25,8 @@ export default function ProductDetailPage() {
       navigate('/', { replace: true })
     }
   }, [product, products.length, navigate])
+
+  useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   if (!product) return null
 
@@ -35,12 +42,20 @@ export default function ProductDetailPage() {
     setAdding(true)
     const result = await addToCart(product.id, 1, choiceNeeded ? selectedOption : null)
     setAdding(false)
-    if (result?.error && !isTelegram) {
-      // уведомление уже показано тостом
-    }
+    if (result?.error) return
+    requestFlyToCart({
+      source: imageRef.current,
+      imageUrl: product.image_url && !imgError ? product.image_url : null,
+      emoji: placeholderEmoji(product.name),
+    })
+    setAdded(true)
+    clearTimeout(addedTimer.current)
+    addedTimer.current = window.setTimeout(() => setAdded(false), 1400)
   }
 
   async function handleToggleFav() {
+    setPopFav(true)
+    window.setTimeout(() => setPopFav(false), 420)
     await toggleFavorite(product.id)
   }
 
@@ -55,7 +70,7 @@ export default function ProductDetailPage() {
       </button>
 
       <div className="product-detail">
-        <div className="product-detail-image">
+        <div className="product-detail-image" ref={imageRef}>
           {product.image_url && !imgError ? (
             <img src={product.image_url} alt={product.name} onError={() => setImgError(true)} />
           ) : (
@@ -63,7 +78,7 @@ export default function ProductDetailPage() {
           )}
           <button
             type="button"
-            className={`fav-btn${fav ? ' active' : ''}`}
+            className={`fav-btn${fav ? ' active' : ''}${popFav ? ' is-popping' : ''}`}
             onClick={handleToggleFav}
             aria-label="Избранное"
           >
@@ -118,8 +133,13 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          <button type="button" className="btn-primary btn-full btn-add" onClick={handleAdd} disabled={isButtonDisabled}>
-            {adding ? '...' : t.addToCart}
+          <button
+            type="button"
+            className={`btn-primary btn-full btn-add-cart${added ? ' is-added' : ''}`}
+            onClick={handleAdd}
+            disabled={isButtonDisabled}
+          >
+            {adding ? '...' : added ? `✓ ${t.addedToCart}` : t.addToCart}
           </button>
         </div>
       </div>

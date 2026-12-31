@@ -253,6 +253,7 @@ a {
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
+  overflow: visible;
   transition: transform 0.15s, color 0.15s;
 }
 

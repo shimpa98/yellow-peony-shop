@@ -127,8 +127,8 @@ export default function CatalogPage() {
       ) : (
         <>
           <div className="product-grid">
-            {shown.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {shown.map((product, index) => (
+              <ProductCard key={product.id} product={product} stagger={index} />
             ))}
           </div>
           {hidden > 0 && (

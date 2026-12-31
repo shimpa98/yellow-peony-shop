@@ -15,6 +15,7 @@ export const translations = {
 
   // Product
   addToCart: 'В корзину',
+  addedToCart: 'Добавлено',
   inStock: 'В наличии',
   outOfStock: 'Нет в наличии',
   reserved: 'Под бронь',
